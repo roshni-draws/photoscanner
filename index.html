@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AntzVisitorApp — Interactive Prototype (Framer Motion)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* Canvas */
+    --cream: #F4EEDF;
+    --cream-soft: #FAF5E7;
+    --cream-deep: #ECE4CE;
+    --warm-white: #FDFBF4;
+    /* Forest green (primary) */
+    --forest: #1E3A2B;
+    --forest-dark: #122519;
+    --forest-light: #305541;
+    --forest-soft: #D5DFD8;
+    --moss: #6B8E4E;
+    /* Camera (warm sand) */
+    --polaroid-body: #C8B89A;
+    --polaroid-body-soft: #D5C6A8;
+    --polaroid-body-dark: #A99876;
+    --polaroid-slot: #4A4028;
+    --polaroid-paper: #FDFBF4;
+    --polaroid-undev-light: #C6BEB0;
+    --polaroid-undev-dark: #928A7A;
+    /* Accent warm */
+    --shutter-red: #C53825;
+    --shutter-red-dark: #8E2519;
+    --shutter-red-light: #DA4E3B;
+    /* Legacy "zoo-primary" now mapped to forest */
+    --zoo-primary: #1E3A2B;
+    --zoo-primary-dark: #122519;
+    --zoo-primary-soft: #D5DFD8;
+    --zoo-accent: #6B8E4E;
+    --amber: #C89B4C;
+    /* Map palette */
+    --map-savanna: #EDE3C6;
+    --map-penguins: #D4E0E7;
+    --map-reptiles: #E8D6CC;
+    --map-aviary: #D6E2CC;
+    --ink: #141914;
+    --ink-muted: #5E6B5E;
+    --ink-subtle: #A4A89B;
+    --hairline: #E2DCC7;
+    --hairline-soft: #EEE9D6;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    background: var(--cream) !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    color: var(--ink) !important;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+  }
+
+  h1, h2, h3, .display {
+    font-family: 'New Spirit', 'Fraunces', Georgia, serif !important;
+    letter-spacing: -0.015em !important;
+    font-variation-settings: 'opsz' 48, 'SOFT' 30;
+  }
+
+  /* ─────────── Stage layout ─────────── */
+  .stage {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 24px 80px;
+    position: relative;
+  }
+
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(200, 155, 76, 0.06), transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(168, 158, 167, 0.08), transparent 50%);
+    pointer-events: none;
+  }
+
+  .stage-header {
+    text-align: center;
+    max-width: 760px;
+    margin-bottom: 32px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 16px 7px 12px;
+    background: var(--forest);
+    border-radius: 999px;
+    border: 1px solid var(--forest-dark);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: #F8F5EA;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 6px rgba(30, 58, 43, 0.14);
+  }
+  .pill .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--amber);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(200, 155, 76, 0.25);
+  }
+
+  .stage-title {
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.05;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .stage-title em {
+    font-style: italic;
+    color: var(--forest);
+    font-weight: 500;
+  }
+
+  .stage-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    color: var(--ink-muted);
+    margin-top: 14px;
+    line-height: 1.55;
+    font-weight: 400;
+    max-width: 540px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ─────────── Top controls ─────────── */
+  .top-controls {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+
+  .ctrl-btn {
+    background: #fff;
+    border: 1px solid var(--hairline);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--forest);
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 2px 6px rgba(30, 40, 20, 0.06);
+    transition: all 0.15s ease;
+  }
+  .ctrl-btn:hover {
+    background: var(--cream-soft);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(30, 40, 20, 0.08);
+  }
+  .ctrl-btn svg { width: 12px; height: 12px; }
+
+  /* ─────────── Phone frame ─────────── */
+  .phone-stage {
+    position: relative;
+    z-index: 2;
+  }
+
+  .phone {
+    width: 340px;
+    height: 706px;
+    background: #0A0A0B;
+    border-radius: 52px;
+    padding: 9px;
+    box-shadow:
+      0 54px 100px -18px rgba(30, 40, 20, 0.28),
+      0 20px 44px -14px rgba(30, 58, 43, 0.18),
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+    position: relative;
+  }
+
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    background: #fff;
+  }
+
+  .dynamic-island {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 116px;
+    height: 32px;
+    background: #000;
+    border-radius: 18px;
+    z-index: 50;
+  }
+
+  .status-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 28px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 40;
+    pointer-events: none;
+  }
+  .status-bar.light { color: rgba(250, 246, 238, 0.95); }
+  .status-bar.dark { color: var(--ink); }
+
+  .status-icons {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .status-icons svg { width: 15px; height: 15px; }
+
+  /* ─────────── Camera (Polaroid) surface ─────────── */
+  .cam {
+    background: var(--polaroid-body);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .cam-top-band {
+    background: linear-gradient(180deg, var(--polaroid-body-soft) 0%, var(--polaroid-body) 100%);
+    padding: 56px 22px 0;
+  }
+
+  .cam-brand-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .cam-zone-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(30, 40, 20, 0.28);
+    padding: 6px 14px 6px 11px;
+    border-radius: 999px;
+  }
+  .cam-zone-pill-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--amber);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(200, 155, 76, 0.35);
+  }
+  .cam-zone-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #F8F5EA;
+  }
+
+  .cam-icon-btn {
+    width: 32px;
+    height: 32px;
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FAF6EE;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    border: none;
+  }
+  .cam-icon-btn:hover { background: rgba(0, 0, 0, 0.32); }
+  .cam-icon-btn svg { width: 16px; height: 16px; }
+
+  .cam-stripe {
+    margin-top: 12px;
+    display: flex;
+    gap: 2px;
+    height: 4px;
+    padding: 0 2px;
+    opacity: 0.78;
+  }
+  .cam-stripe span { flex: 1; border-radius: 1px; }
+
+  .cam-slot {
+    margin: 12px 16px 0;
+    height: 10px;
+    background: var(--polaroid-slot);
+    border-radius: 2px;
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.65),
+      0 1px 0 rgba(255, 255, 255, 0.08);
+    position: relative;
+    z-index: 5;
+  }
+
+  .cam-middle {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 16px;
+    position: relative;
+  }
+
+  /* Live viewfinder (default screen — borderless rounded rectangle) */
+  .live-viewfinder {
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-color: #2a2a2a;
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 4px 16px rgba(0, 0, 0, 0.18);
+  }
+  .live-viewfinder::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.06) 0%, transparent 18%),
+      linear-gradient(0deg, rgba(0,0,0,0.10) 0%, transparent 22%);
+    pointer-events: none;
+  }
+  .live-viewfinder .lv-corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+  }
+  .live-viewfinder .lv-c1 { top: 12px; left: 12px; border-right: none; border-bottom: none; border-radius: 4px 0 0 0; }
+  .live-viewfinder .lv-c2 { top: 12px; right: 12px; border-left: none; border-bottom: none; border-radius: 0 4px 0 0; }
+  .live-viewfinder .lv-c3 { bottom: 12px; left: 12px; border-right: none; border-top: none; border-radius: 0 0 0 4px; }
+  .live-viewfinder .lv-c4 { bottom: 12px; right: 12px; border-left: none; border-top: none; border-radius: 0 0 4px 0; }
+
+  .live-frame-badge {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    padding: 5px 10px;
+    border-radius: 999px;
+    color: #fff;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .live-frame-badge .swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.5);
+  }
+
+  /* Polaroid */
+  .polaroid {
+    background: var(--polaroid-paper);
+    padding: 11px 11px 38px;
+    border-radius: 2px;
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, 0.22),
+      0 3px 6px rgba(0, 0, 0, 0.14),
+      inset 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* ─── Frame variants ─── */
+  .polaroid.frame-classic {
+    background: var(--polaroid-paper);
+  }
+  .polaroid.frame-savanna {
+    background: linear-gradient(160deg, #F8E8C8 0%, #EBCF96 100%);
+    box-shadow:
+      0 8px 22px rgba(180, 130, 60, 0.28),
+      0 3px 6px rgba(0, 0, 0, 0.14),
+      inset 0 0 0 0.5px rgba(160, 110, 40, 0.18);
+  }
+  .polaroid.frame-arctic {
+    background: linear-gradient(160deg, #E4F0FA 0%, #C2DCF0 100%);
+    box-shadow:
+      0 8px 22px rgba(60, 110, 160, 0.25),
+      0 3px 6px rgba(0, 0, 0, 0.14),
+      inset 0 0 0 0.5px rgba(60, 100, 140, 0.18);
+  }
+  .polaroid.frame-jungle {
+    background: linear-gradient(160deg, #E0EBD2 0%, #B8D29A 100%);
+    box-shadow:
+      0 8px 22px rgba(80, 120, 60, 0.28),
+      0 3px 6px rgba(0, 0, 0, 0.14),
+      inset 0 0 0 0.5px rgba(80, 110, 50, 0.2);
+  }
+  .polaroid.frame-vintage {
+    background: linear-gradient(160deg, #F1E1C6 0%, #D8B98A 100%);
+    box-shadow:
+      0 8px 22px rgba(120, 80, 30, 0.3),
+      0 3px 6px rgba(0, 0, 0, 0.14),
+      inset 0 0 0 0.5px rgba(120, 80, 30, 0.22);
+  }
+  .polaroid.frame-naked {
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+  }
+  .polaroid.frame-naked .polaroid-photo {
+    border-radius: 12px;
+    box-shadow:
+      0 12px 28px rgba(0, 0, 0, 0.3),
+      0 4px 8px rgba(0, 0, 0, 0.18);
+  }
+  .polaroid.frame-naked .polaroid-caption,
+  .polaroid.frame-naked .polaroid-frame-icon { display: none; }
+
+  .polaroid-frame-icon {
+    position: absolute;
+    bottom: 10px;
+    left: 16px;
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0.6;
+  }
+
+  .polaroid.frame-savanna .polaroid-caption { color: #8B5A1F; }
+  .polaroid.frame-arctic .polaroid-caption { color: #2C5780; }
+  .polaroid.frame-jungle .polaroid-caption { color: #4A6B30; }
+  .polaroid.frame-vintage .polaroid-caption { color: #6B4520; font-style: italic; }
+
+  .polaroid-photo {
+    width: 220px;
+    height: 220px;
+    background-size: cover;
+    background-position: center;
+    background-color: #2a2a2a;
+    border-radius: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .polaroid-caption {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-subtle);
+    letter-spacing: 0.06em;
+  }
+
+  .polaroid-zoneicon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--forest);
+    letter-spacing: 0.1em;
+    font-family: 'Inter', sans-serif;
+    background: rgba(255, 255, 255, 0.94);
+    padding: 4px 8px;
+    border-radius: 6px;
+    backdrop-filter: blur(4px);
+  }
+
+  /* Undeveloped grey overlay */
+  .dev-veil {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(135deg, var(--polaroid-undev-light) 0%, #ADA5A0 50%, var(--polaroid-undev-dark) 100%);
+    pointer-events: none;
+  }
+  .dev-veil::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, 0.22), transparent 55%);
+  }
+  .dev-veil::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.16) 52%, transparent 62%);
+  }
+
+  /* Develop hint */
+  .develop-hint {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(10px);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    z-index: 12;
+    pointer-events: none;
+  }
+  .develop-hint .tap-dot {
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid #fff;
+    border-radius: 50%;
+    position: relative;
+  }
+  .develop-hint .tap-dot::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    background: #fff;
+    border-radius: 50%;
+  }
+
+  /* Save/Share popup */
+  .save-share-popup {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    display: flex;
+    gap: 10px;
+    z-index: 14;
+  }
+
+  .popup-btn {
+    background: #fff;
+    border: none;
+    padding: 12px 18px 12px 14px;
+    border-radius: 999px;
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.25),
+      0 2px 6px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    transition: transform 0.15s ease;
+  }
+  .popup-btn svg { width: 14px; height: 14px; }
+  .popup-btn.save { background: var(--ink); color: #fff; }
+  .popup-btn.save svg { color: #fff; }
+
+  /* Camera bottom controls */
+  .cam-bottom {
+    background: linear-gradient(180deg, var(--polaroid-body) 0%, var(--polaroid-body-dark) 100%);
+    padding: 18px 28px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+  }
+
+  .cam-filter-wheel {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+  .cam-filter-wheel .ring {
+    position: absolute;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .cam-filter-wheel .ring-1 { width: 32px; height: 32px; background: #E8C25C; }
+  .cam-filter-wheel .ring-2 { width: 26px; height: 26px; background: #E85543; left: 16px; top: 5px; }
+  .cam-filter-wheel .ring-3 { width: 22px; height: 22px; background: #6B8E4E; left: 7px; top: 18px; }
+  .cam-filter-wheel.active::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2px solid var(--amber);
+    animation: filterPulse 1.4s ease-out infinite;
+  }
+  @keyframes filterPulse {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.4); }
+  }
+
+  /* Frame picker panel */
+  .frame-picker {
+    position: absolute;
+    bottom: 96px;
+    left: 14px;
+    right: 14px;
+    background: rgba(20, 16, 20, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    padding: 14px 14px 14px;
+    z-index: 25;
+    box-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.45),
+      0 4px 12px rgba(0, 0, 0, 0.25),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  }
+  .frame-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+  .frame-picker-title {
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(250, 246, 238, 0.95);
+  }
+  .frame-picker-close {
+    width: 24px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    border-radius: 50%;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .frame-picker-close svg { width: 12px; height: 12px; }
+
+  .frame-picker-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 4px 6px;
+    scrollbar-width: none;
+  }
+  .frame-picker-scroll::-webkit-scrollbar { display: none; }
+
+  .frame-option {
+    flex-shrink: 0;
+    width: 64px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: center;
+  }
+
+  .frame-option-thumb {
+    width: 64px;
+    height: 80px;
+    padding: 4px 4px 16px;
+    border-radius: 2px;
+    position: relative;
+    transition: transform 0.2s ease;
+    margin-bottom: 6px;
+  }
+  .frame-option-thumb-img {
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    border-radius: 1px;
+  }
+  .frame-option.selected .frame-option-thumb {
+    box-shadow: 0 0 0 2.5px var(--amber), 0 4px 10px rgba(0,0,0,0.3);
+    transform: translateY(-3px);
+  }
+  .frame-option-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(250, 246, 238, 0.85);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+  }
+  .frame-option.selected .frame-option-label {
+    color: var(--amber);
+  }
+
+  .fo-classic { background: var(--polaroid-paper); }
+  .fo-savanna { background: linear-gradient(160deg, #F8E8C8 0%, #EBCF96 100%); }
+  .fo-arctic { background: linear-gradient(160deg, #E4F0FA 0%, #C2DCF0 100%); }
+  .fo-jungle { background: linear-gradient(160deg, #E0EBD2 0%, #B8D29A 100%); }
+  .fo-vintage { background: linear-gradient(160deg, #F1E1C6 0%, #D8B98A 100%); }
+  .fo-naked { background: transparent; padding: 6px 0; }
+  .fo-naked .frame-option-thumb-img { height: 64px; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+
+  .fo-icon {
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  /* Shutter */
+  .shutter {
+    width: 70px;
+    height: 70px;
+    background: var(--shutter-red);
+    border-radius: 50%;
+    border: 5px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 6px 0 var(--shutter-red-dark),
+      0 9px 18px rgba(0, 0, 0, 0.32),
+      inset 0 2px 5px rgba(255, 255, 255, 0.28);
+    position: relative;
+    cursor: pointer;
+    padding: 0;
+  }
+  .shutter::after {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    background: radial-gradient(circle at 32% 32%, var(--shutter-red-light) 0%, var(--shutter-red) 65%);
+    border-radius: 50%;
+  }
+  .shutter:disabled {
+    opacity: 0.4;
+    filter: saturate(0.6);
+    cursor: not-allowed;
+  }
+
+  /* Album icon (right) */
+  .cam-album {
+    width: 56px;
+    height: 56px;
+    position: relative;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+  .cam-album .mini {
+    position: absolute;
+    width: 32px;
+    height: 38px;
+    background: var(--polaroid-paper);
+    border-radius: 1px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    background-size: cover;
+    background-position: center;
+  }
+  .cam-album .m1 { top: 12px; left: 2px; transform: rotate(-9deg); }
+  .cam-album .m2 { top: 7px; left: 11px; transform: rotate(2deg); }
+  .cam-album .m3 { top: 2px; left: 19px; transform: rotate(-3deg); }
+
+  .cam-album-count {
+    position: absolute;
+    bottom: -2px;
+    right: -6px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    background: var(--amber);
+    color: var(--forest-dark);
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+    border: 2px solid var(--polaroid-body-dark);
+  }
+
+  /* Flash */
+  .flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  /* ─────────── Clean & Minimal screens ─────────── */
+  .clean {
+    background: var(--cream);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .clean-nav {
+    padding: 64px 22px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--hairline);
+    flex-shrink: 0;
+    background: var(--cream);
+  }
+  .clean-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .clean-nav-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    transition: background 0.15s ease;
+    padding: 0;
+  }
+  .clean-nav-icon:hover { background: var(--cream-soft); }
+  .clean-nav-icon svg { width: 22px; height: 22px; }
+
+  .clean-nav-text { display: flex; flex-direction: column; }
+  .clean-nav-title {
+    font-family: 'New Spirit', 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .clean-nav-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 3px;
+    font-weight: 500;
+  }
+
+  /* Album content scrollable */
+  .album-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px 16px;
+  }
+  .album-scroll::-webkit-scrollbar { width: 4px; }
+  .album-scroll::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 2px; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .section-head-label {
+    font-family: 'New Spirit', 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .section-head-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .album-thumb {
+    background: var(--polaroid-paper);
+    padding: 4px 4px 14px;
+    border-radius: 1px;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.08),
+      0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    position: relative;
+    cursor: pointer;
+    border: none;
+  }
+  .album-thumb .t-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-size: cover;
+    background-position: center;
+  }
+  .album-thumb .t-cap {
+    position: absolute;
+    bottom: 3px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 7px;
+    font-weight: 600;
+    color: var(--ink-subtle);
+    letter-spacing: 0.04em;
+  }
+
+  .album-thumb.selected {
+    box-shadow:
+      0 0 0 3px var(--forest),
+      0 4px 12px rgba(30, 40, 20, 0.18);
+  }
+
+  .album-check {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--ink-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+  }
+  .album-thumb.selected .album-check {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #F8F5EA;
+  }
+  .album-check svg { width: 13px; height: 13px; }
+
+  /* Stack cards (playful gallery) */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 14px;
+    padding: 8px 4px 24px;
+  }
+
+  .stack-card {
+    position: relative;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    height: 200px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .stack-layer {
+    position: absolute;
+    background: var(--polaroid-paper);
+    padding: 6px 6px 22px;
+    border-radius: 2px;
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.16),
+      0 2px 4px rgba(0, 0, 0, 0.08),
+      inset 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    width: 110px;
+  }
+  .stack-layer.back-2 {
+    transform: rotate(-7deg) translate(-6px, 8px);
+    z-index: 1;
+    opacity: 0.92;
+  }
+  .stack-layer.back-1 {
+    transform: rotate(4deg) translate(8px, 4px);
+    z-index: 2;
+    opacity: 0.96;
+  }
+  .stack-layer.front {
+    transform: rotate(-2deg) translate(0, 0);
+    z-index: 3;
+  }
+
+  .stack-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-size: cover;
+    background-position: center;
+    background-color: #2a2a2a;
+    border-radius: 1px;
+  }
+
+  .stack-front-label {
+    position: absolute;
+    bottom: 4px;
+    left: 6px;
+    right: 6px;
+    text-align: center;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--ink-subtle);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .stack-meta {
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    background: var(--forest);
+    color: #F8F5EA;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    box-shadow: 0 4px 12px rgba(30, 58, 43, 0.22);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .stack-meta .count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    background: var(--amber);
+    color: var(--forest-dark);
+    border-radius: 50%;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  /* Clean map (street-style) */
+  .clean-map-card {
+    margin: 4px 0 12px;
+    background: #F0EBE0;
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.04),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  }
+  .clean-map-svg {
+    width: 100%;
+    height: 200px;
+    display: block;
+  }
+  .clean-map-card.zoomed .clean-map-svg {
+    height: 230px;
+  }
+
+  .map-pin-circle {
+    cursor: pointer;
+  }
+
+  .map-overlay-label {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    background: rgba(253, 251, 244, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 7px 14px 7px 10px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--forest);
+    box-shadow: 0 3px 8px rgba(30, 40, 20, 0.08);
+    border: 1px solid rgba(30, 58, 43, 0.08);
+  }
+  .map-overlay-label .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(200, 155, 76, 0.22);
+  }
+
+  .map-overlay-zoom {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    background: #fff;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    color: var(--ink);
+  }
+  .map-overlay-zoom svg { width: 14px; height: 14px; }
+
+  /* Photo detail (full-screen modal-like) */
+  .photo-detail {
+    background: var(--cream);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .photo-detail::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at top, rgba(30, 58, 43, 0.06), transparent 55%),
+      radial-gradient(ellipse at bottom, rgba(200, 155, 76, 0.05), transparent 50%);
+  }
+
+  .pd-nav {
+    padding: 60px 22px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+  }
+  .pd-back {
+    width: 36px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--hairline);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    padding: 0;
+  }
+  .pd-back svg { width: 18px; height: 18px; }
+  .pd-zone-pill {
+    background: var(--forest);
+    border: 1px solid var(--forest-dark);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #F8F5EA;
+    box-shadow: 0 4px 12px rgba(30, 58, 43, 0.18);
+  }
+
+  .pd-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 24px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .pd-polaroid {
+    background: var(--polaroid-paper);
+    padding: 14px 14px 44px;
+    border-radius: 2px;
+    box-shadow:
+      0 24px 48px -8px rgba(0, 0, 0, 0.22),
+      0 8px 16px rgba(0, 0, 0, 0.12);
+    position: relative;
+  }
+  .pd-polaroid .pd-img {
+    width: 220px;
+    height: 220px;
+    background-size: cover;
+    background-position: center;
+  }
+  .pd-polaroid .pd-cap {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-subtle);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .pd-polaroid.no-frame {
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+  }
+  .pd-polaroid.no-frame .pd-img {
+    border-radius: 16px;
+    box-shadow:
+      0 18px 36px rgba(0, 0, 0, 0.22),
+      0 6px 12px rgba(0, 0, 0, 0.14);
+  }
+  .pd-polaroid.no-frame .pd-cap { display: none; }
+
+  .pd-controls {
+    padding: 14px 22px 28px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .pd-frame-toggle {
+    background: #fff;
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .pd-frame-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pd-frame-icon-box {
+    width: 22px;
+    height: 22px;
+    background: var(--polaroid-paper);
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+  .pd-frame-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .pd-frame-title {
+    font-family: 'New Spirit', 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .pd-frame-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .toggle-sw {
+    width: 46px;
+    height: 26px;
+    background: var(--forest);
+    border-radius: 999px;
+    position: relative;
+    transition: background 0.25s ease;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle-sw::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 23px;
+    width: 20px;
+    height: 20px;
+    background: #F8F5EA;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .toggle-sw.off { background: #C8C2B0; }
+  .toggle-sw.off::after { left: 3px; }
+
+  .pd-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .pd-action {
+    flex: 1;
+    padding: 15px 12px;
+    background: #fff;
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(30, 40, 20, 0.04);
+    letter-spacing: -0.005em;
+  }
+  .pd-action svg { width: 15px; height: 15px; }
+  .pd-action.primary {
+    background: var(--forest);
+    color: #F8F5EA;
+    border-color: var(--forest);
+    box-shadow: 0 4px 14px rgba(30, 58, 43, 0.22);
+  }
+  .pd-action.primary svg { color: #F8F5EA; }
+
+  /* Stack detail (zone-specific) */
+  .stack-detail-zoneshot {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding: 12px 16px 16px;
+  }
+
+  .zone-photo-card {
+    background: var(--polaroid-paper);
+    padding: 6px 6px 18px;
+    border-radius: 2px;
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.12),
+      0 1px 3px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    border: none;
+    position: relative;
+  }
+  .zone-photo-card .zp-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-size: cover;
+    background-position: center;
+    border-radius: 1px;
+  }
+  .zone-photo-card .zp-cap {
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--ink-subtle);
+    letter-spacing: 0.04em;
+  }
+
+  /* Clean dock */
+  .clean-dock {
+    padding: 14px 22px 36px;
+    background: var(--cream);
+    border-top: 1px solid var(--hairline);
+    flex-shrink: 0;
+  }
+  .dock-row { display: flex; gap: 10px; }
+
+  .btn {
+    padding: 17px 20px;
+    border-radius: 18px;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    white-space: nowrap;
+    border: none;
+    transition: all 0.18s ease;
+  }
+  .btn-primary {
+    background: var(--forest);
+    color: #F8F5EA;
+    flex: 1;
+    box-shadow: 0 4px 14px rgba(30, 58, 43, 0.22);
+  }
+  .btn-primary:hover {
+    background: var(--forest-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(30, 58, 43, 0.28);
+  }
+  .btn-secondary {
+    background: #fff;
+    color: var(--forest);
+    border: 1px solid var(--hairline);
+    flex: 1;
+  }
+  .btn-secondary:hover { background: var(--cream-soft); }
+
+  /* Saved toast */
+  .toast {
+    position: absolute;
+    top: 70px;
+    left: 50%;
+    background: var(--forest);
+    color: #F8F5EA;
+    padding: 11px 18px 11px 14px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 60;
+    box-shadow: 0 10px 28px rgba(30, 40, 20, 0.3);
+  }
+  .toast .check {
+    width: 17px;
+    height: 17px;
+    background: var(--amber);
+    color: var(--forest-dark);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  /* Ode */
+  .ode {
+    background: #0B0A0E;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .ode::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(200, 155, 76, 0.18), transparent 55%),
+      radial-gradient(ellipse at 80% 80%, rgba(107, 142, 78, 0.12), transparent 60%);
+  }
+  .ode-title-block {
+    padding: 78px 28px 0;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+  .ode-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    color: rgba(250, 246, 238, 0.55);
+  }
+  .ode-title {
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: #FAF6EE;
+    margin-top: 12px;
+  }
+  .ode-title em { font-style: italic; color: var(--zoo-primary); }
+  .ode-meta {
+    font-size: 12px;
+    color: rgba(250, 246, 238, 0.55);
+    margin-top: 8px;
+  }
+  .ode-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 24px;
+    z-index: 2;
+  }
+  .ode-polaroid {
+    background: var(--polaroid-paper);
+    padding: 12px 12px 38px;
+    box-shadow: 0 32px 64px rgba(0, 0, 0, 0.75);
+    position: relative;
+    z-index: 3;
+  }
+  .ode-polaroid .op-img {
+    width: 190px;
+    height: 190px;
+    background-size: cover;
+    background-position: center;
+  }
+  .ode-polaroid .op-cap {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'New Spirit', 'Fraunces', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-subtle);
+    letter-spacing: 0.08em;
+  }
+  .ode-controls {
+    padding: 24px 28px 38px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 2;
+    color: rgba(250, 246, 238, 0.65);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ode-skip {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+  }
+  .ode-skip svg { width: 12px; height: 12px; }
+
+  /* State display */
+  .state-display {
+    margin-top: 32px;
+    text-align: center;
+    z-index: 2;
+    position: relative;
+  }
+  .state-step {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--forest);
+    opacity: 0.7;
+  }
+  .state-name {
+    font-family: 'New Spirit', 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 8px;
+    letter-spacing: -0.02em;
+  }
+  .state-hint {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-top: 8px;
+    max-width: 380px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.5;
+    min-height: 36px;
+    font-weight: 500;
+  }
+
+  /* Bottom bar */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(244, 238, 223, 0.92);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--hairline);
+    padding: 14px 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    z-index: 50;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    color: var(--ink-muted);
+    flex-wrap: wrap;
+    font-weight: 500;
+  }
+  .bottom-bar strong {
+    color: var(--forest);
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+  }
+  .bb-divider {
+    width: 1px;
+    height: 14px;
+    background: var(--hairline);
+  }
+
+  @media (max-width: 760px) {
+    .stage { padding: 24px 16px 100px; }
+    .top-controls { position: static; margin-bottom: 16px; }
+    .stage-title { font-size: 22px; }
+    .phone { transform: scale(0.9); transform-origin: top center; margin-bottom: -70px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="module">
+import React, { useState, useEffect, useRef, useCallback } from 'https://esm.sh/react@18.3.1';
+import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
+import { motion, AnimatePresence } from 'https://esm.sh/framer-motion@11.11.17?deps=react@18.3.1,react-dom@18.3.1';
+import htm from 'https://esm.sh/htm@3.1.1';
+
+const html = htm.bind(React.createElement);
+const M = motion;
+
+// ──────────────── Data ────────────────
+const PHOTOS = [
+  { id: 'p1', zone: 'Savanna',  time: '10:47', img: 'sav1',  mapX: 70,  mapY: 58 },
+  { id: 'p2', zone: 'Savanna',  time: '10:52', img: 'sav2',  mapX: 88,  mapY: 64 },
+  { id: 'p3', zone: 'Savanna',  time: '10:55', img: 'sav3',  mapX: 60,  mapY: 76 },
+  { id: 'p4', zone: 'Savanna',  time: '11:01', img: 'sav4',  mapX: 100, mapY: 50 },
+  { id: 'p5', zone: 'Penguins', time: '11:52', img: 'peng1', mapX: 232, mapY: 60 },
+  { id: 'p6', zone: 'Penguins', time: '11:58', img: 'peng2', mapX: 250, mapY: 72 },
+  { id: 'p7', zone: 'Reptiles', time: '13:24', img: 'rept1', mapX: 80,  mapY: 158 },
+  { id: 'p8', zone: 'Reptiles', time: '13:31', img: 'rept2', mapX: 64,  mapY: 168 },
+  { id: 'p9', zone: 'Aviary',   time: '14:18', img: 'avi1',  mapX: 248, mapY: 152 },
+  { id: 'p10',zone: 'Aviary',   time: '14:25', img: 'avi2',  mapX: 232, mapY: 160 }
+];
+
+const imgUrl = (seed) => `https://picsum.photos/seed/${seed}/420/420`;
+
+// ──────────────── Icons ────────────────
+const Icon = {
+  X: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+  Back: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+  More: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>`,
+  Save: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`,
+  Share: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>`,
+  Check: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`,
+  Reset: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5"/></svg>`,
+  Skip: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>`,
+  Wifi: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>`,
+  Cell: () => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M2 10h2M6 10h2M10 10h2M14 10h2M18 10h2"/></svg>`,
+  Battery: () => html`<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="7" width="14" height="10" rx="2"/><rect x="20" y="9" width="2" height="6" rx="1"/></svg>`
+};
+
+// ──────────────── Status Bar ────────────────
+function StatusBar({ tone }) {
+  const [time, setTime] = useState(() => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  });
+  useEffect(() => {
+    const i = setInterval(() => {
+      const d = new Date();
+      setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+    }, 30000);
+    return () => clearInterval(i);
+  }, []);
+  return html`
+    <div className=${`status-bar ${tone}`}>
+      <span>${time}</span>
+      <div className="status-icons">
+        <${Icon.Wifi} />
+        <${Icon.Cell} />
+        <${Icon.Battery} />
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── Frames ────────────────
+const FRAMES = [
+  { id: 'classic', label: 'Classic', icon: '◻' },
+  { id: 'savanna', label: 'Savanna', icon: '🦒' },
+  { id: 'arctic',  label: 'Arctic',  icon: '🐧' },
+  { id: 'jungle',  label: 'Jungle',  icon: '🦜' },
+  { id: 'vintage', label: 'Vintage', icon: '✦' },
+  { id: 'naked',   label: 'No frame', icon: '○' }
+];
+
+// ──────────────── Camera Screen ────────────────
+function CameraScreen({
+  phase, capturedImg, selectedFrame, framePickerOpen,
+  onShutter, onTapPolaroid, onSave, onShare, onOpenAlbum,
+  onToggleFramePicker, onSelectFrame, albumCount
+}) {
+  const showLiveView = phase === 'ready';
+  const showPolaroid = phase !== 'ready';
+  const showFlash = phase === 'flash';
+  const showHint = phase === 'undeveloped';
+  const showSaveShare = phase === 'developed';
+  const isUndeveloped = phase === 'printing' || phase === 'undeveloped' || phase === 'shaking';
+  const frameClass = `frame-${selectedFrame}`;
+  const currentFrame = FRAMES.find(f => f.id === selectedFrame) || FRAMES[0];
+
+  return html`
+    <div className="cam">
+      <${StatusBar} tone="light" />
+
+      <div className="cam-top-band">
+        <div className="cam-brand-row">
+          <div className="cam-zone-pill">
+            <span className="cam-zone-pill-dot"></span>
+            <span className="cam-zone-name">Savanna</span>
+          </div>
+          <button className="cam-icon-btn"><${Icon.X} /></button>
+        </div>
+        <div className="cam-stripe">
+          <span style=${{background:'#E15B4A'}}></span>
+          <span style=${{background:'#E89642'}}></span>
+          <span style=${{background:'#E8C25C'}}></span>
+          <span style=${{background:'#7DA968'}}></span>
+          <span style=${{background:'#5F8CAD'}}></span>
+        </div>
+      </div>
+
+      <div className="cam-slot"></div>
+
+      <div className="cam-middle">
+        <${AnimatePresence}>
+          ${showLiveView && html`
+            <${M.div}
+              key="live"
+              className="live-viewfinder"
+              style=${{ backgroundImage: `url(${imgUrl('savanna-live')})` }}
+              initial=${{ opacity: 0, scale: 0.97 }}
+              animate=${{ opacity: 1, scale: 1 }}
+              exit=${{ opacity: 0, scale: 0.97 }}
+              transition=${{ duration: 0.3 }}
+            >
+              <span className="lv-corner lv-c1"></span>
+              <span className="lv-corner lv-c2"></span>
+              <span className="lv-corner lv-c3"></span>
+              <span className="lv-corner lv-c4"></span>
+              <div className="live-frame-badge">
+                <span className="swatch" style=${{
+                  background: selectedFrame === 'classic' ? '#FDFAF3'
+                    : selectedFrame === 'savanna' ? '#EBCF96'
+                    : selectedFrame === 'arctic' ? '#C2DCF0'
+                    : selectedFrame === 'jungle' ? '#B8D29A'
+                    : selectedFrame === 'vintage' ? '#D8B98A'
+                    : 'transparent'
+                }}></span>
+                ${currentFrame.label}
+              </div>
+            </${M.div}>
+          `}
+
+          ${showPolaroid && html`
+            <${M.button}
+              key="captured"
+              className=${`polaroid ${frameClass}`}
+              initial=${{ y: -340, scale: 0.88, opacity: 0 }}
+              animate=${
+                phase === 'shaking'
+                  ? {
+                      x: [0, -10, 10, -7, 7, -4, 4, 0],
+                      rotate: [0, -2, 2, -1.5, 1.5, -0.8, 0.8, 0],
+                      y: 0,
+                      scale: 1,
+                      opacity: 1
+                    }
+                  : phase === 'saving'
+                  ? {
+                      x: 100,
+                      y: 250,
+                      scale: 0.18,
+                      rotate: -22,
+                      opacity: 0
+                    }
+                  : { y: 0, scale: 1, opacity: 1, x: 0, rotate: 0 }
+              }
+              exit=${{ opacity: 0 }}
+              transition=${
+                phase === 'shaking'
+                  ? { duration: 0.6, ease: 'easeInOut' }
+                  : phase === 'saving'
+                  ? { duration: 1.0, ease: [0.4, 0, 0.6, 1] }
+                  : { type: 'spring', stiffness: 90, damping: 13, mass: 1 }
+              }
+              onClick=${onTapPolaroid}
+              style=${{ border: 'none', cursor: phase === 'undeveloped' ? 'pointer' : 'default' }}
+            >
+              <div className="polaroid-photo" style=${{ backgroundImage: `url(${capturedImg})` }}>
+                <${AnimatePresence}>
+                  ${isUndeveloped && html`
+                    <${M.div}
+                      key="veil"
+                      className="dev-veil"
+                      initial=${{ opacity: 1 }}
+                      animate=${{ opacity: 1 }}
+                      exit=${{ opacity: 0 }}
+                      transition=${{ duration: 0.6 }}
+                    />
+                  `}
+                </${AnimatePresence}>
+                ${phase !== 'printing' && phase !== 'undeveloped' && phase !== 'shaking' && html`
+                  <span className="polaroid-zoneicon">SAV</span>
+                `}
+              </div>
+              <span className="polaroid-caption">${(phase === 'developed' || phase === 'saving') ? 'Savanna · 10:47' : ''}</span>
+              ${selectedFrame !== 'naked' && selectedFrame !== 'classic' && (phase === 'developed' || phase === 'saving') && html`
+                <span className="polaroid-frame-icon">${currentFrame.icon}</span>
+              `}
+            </${M.button}>
+          `}
+        </${AnimatePresence}>
+
+        <${AnimatePresence}>
+          ${showFlash && html`
+            <${M.div}
+              key="flash"
+              className="flash-overlay"
+              initial=${{ opacity: 0 }}
+              animate=${{ opacity: 0.92 }}
+              exit=${{ opacity: 0 }}
+              transition=${{ duration: 0.12 }}
+            />
+          `}
+        </${AnimatePresence}>
+
+        <${AnimatePresence}>
+          ${showHint && html`
+            <${M.div}
+              key="hint"
+              className="develop-hint"
+              initial=${{ opacity: 0, y: 6, x: '-50%' }}
+              animate=${{ opacity: 1, y: 0, x: '-50%' }}
+              exit=${{ opacity: 0, y: 6, x: '-50%' }}
+              transition=${{ duration: 0.3, delay: 0.2 }}
+            >
+              <${M.span}
+                className="tap-dot"
+                animate=${{ scale: [1, 1.18, 1] }}
+                transition=${{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              Tap polaroid to develop
+            </${M.div}>
+          `}
+        </${AnimatePresence}>
+
+        <${AnimatePresence}>
+          ${showSaveShare && html`
+            <${M.div}
+              key="popup"
+              className="save-share-popup"
+              initial=${{ opacity: 0, y: 18, x: '-50%' }}
+              animate=${{ opacity: 1, y: 0, x: '-50%' }}
+              exit=${{ opacity: 0, y: 12, x: '-50%' }}
+              transition=${{ type: 'spring', stiffness: 240, damping: 22, delay: 0.15 }}
+            >
+              <${M.button}
+                className="popup-btn save"
+                whileTap=${{ scale: 0.94 }}
+                whileHover=${{ y: -2 }}
+                onClick=${onSave}
+              >
+                <${Icon.Save} />
+                Save
+              </${M.button}>
+              <${M.button}
+                className="popup-btn share"
+                whileTap=${{ scale: 0.94 }}
+                whileHover=${{ y: -2 }}
+                onClick=${onShare}
+              >
+                <${Icon.Share} />
+                Share
+              </${M.button}>
+            </${M.div}>
+          `}
+        </${AnimatePresence}>
+      </div>
+
+      <${AnimatePresence}>
+        ${framePickerOpen && html`
+          <${M.div}
+            key="framePicker"
+            className="frame-picker"
+            initial=${{ opacity: 0, y: 30, scale: 0.96 }}
+            animate=${{ opacity: 1, y: 0, scale: 1 }}
+            exit=${{ opacity: 0, y: 30, scale: 0.96 }}
+            transition=${{ type: 'spring', stiffness: 280, damping: 24 }}
+          >
+            <div className="frame-picker-header">
+              <span className="frame-picker-title">Choose a frame</span>
+              <button className="frame-picker-close" onClick=${onToggleFramePicker}>
+                <${Icon.X} />
+              </button>
+            </div>
+            <div className="frame-picker-scroll">
+              ${FRAMES.map((frame, i) => html`
+                <${M.button}
+                  key=${frame.id}
+                  className=${`frame-option ${selectedFrame === frame.id ? 'selected' : ''}`}
+                  initial=${{ opacity: 0, y: 14 }}
+                  animate=${{ opacity: 1, y: 0 }}
+                  transition=${{ delay: 0.04 * i + 0.05, type: 'spring', stiffness: 260, damping: 20 }}
+                  whileTap=${{ scale: 0.92 }}
+                  whileHover=${{ y: -2 }}
+                  onClick=${() => onSelectFrame(frame.id)}
+                >
+                  <div className=${`frame-option-thumb fo-${frame.id}`}>
+                    <div className="frame-option-thumb-img" style=${{ backgroundImage: `url(${imgUrl('frame-' + frame.id)})` }}></div>
+                    ${frame.id !== 'classic' && frame.id !== 'naked' && html`
+                      <span className="fo-icon">${frame.icon}</span>
+                    `}
+                  </div>
+                  <div className="frame-option-label">${frame.label}</div>
+                </${M.button}>
+              `)}
+            </div>
+          </${M.div}>
+        `}
+      </${AnimatePresence}>
+
+      <div className="cam-bottom">
+        <${M.button}
+          className=${`cam-filter-wheel ${framePickerOpen ? 'active' : ''}`}
+          whileTap=${{ scale: 0.9 }}
+          whileHover=${{ scale: 1.06 }}
+          onClick=${onToggleFramePicker}
+        >
+          <div className="ring ring-1"></div>
+          <div className="ring ring-2"></div>
+          <div className="ring ring-3"></div>
+        </${M.button}>
+        <${M.button}
+          className="shutter"
+          whileTap=${{ y: 5, scale: 0.96 }}
+          whileHover=${{ y: -1 }}
+          transition=${{ type: 'spring', stiffness: 400, damping: 25 }}
+          onClick=${onShutter}
+          disabled=${phase !== 'ready'}
+        ></${M.button}>
+        <${M.button}
+          className="cam-album"
+          whileTap=${{ scale: 0.92 }}
+          whileHover=${{ scale: 1.06 }}
+          onClick=${onOpenAlbum}
+        >
+          <div className="mini m1" style=${{ backgroundImage: `url(${imgUrl('album-a')})` }}></div>
+          <div className="mini m2" style=${{ backgroundImage: `url(${imgUrl('album-b')})` }}></div>
+          <div className="mini m3" style=${{ backgroundImage: `url(${imgUrl('album-c')})` }}></div>
+          <${M.span}
+            className="cam-album-count"
+            key=${albumCount}
+            initial=${{ scale: 1 }}
+            animate=${{ scale: [1, 1.45, 1] }}
+            transition=${{ duration: 0.6, ease: 'easeOut' }}
+          >${albumCount}</${M.span}>
+        </${M.button}>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── Clean Map (street style) ────────────────
+function CleanMap({ photos, focusZone, onPinClick }) {
+  // Compute one representative pin per zone OR per photo
+  const showAllPins = !focusZone;
+  const pinPhotos = focusZone
+    ? photos.filter(p => p.zone === focusZone)
+    : Object.values(photos.reduce((acc, p) => {
+        if (!acc[p.zone]) acc[p.zone] = p;
+        return acc;
+      }, {}));
+
+  return html`
+    <svg className="clean-map-svg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="mapDots" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
+          <circle cx="7" cy="7" r="0.6" fill="#D8D3CA" opacity="0.5" />
+        </pattern>
+        <filter id="pinSoft" x="-50%" y="-50%" width="200%" height="200%">
+          <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.18" />
+        </filter>
+        ${pinPhotos.map(p => html`
+          <clipPath key=${'clip-' + p.id} id=${'clip-' + p.id}>
+            <circle cx="0" cy="0" r="14" />
+          </clipPath>
+        `)}
+      </defs>
+
+      <!-- Base map background -->
+      <rect width="320" height="200" fill="#F0EBE0" />
+      <rect width="320" height="200" fill="url(#mapDots)" />
+
+      <!-- Lake/water feature -->
+      <path d="M 130 120 Q 100 100 110 80 Q 130 60 170 70 Q 210 80 200 110 Q 190 140 150 135 Q 125 132 130 120 Z"
+            fill="#D8E5EC" opacity="0.7" />
+
+      <!-- Subtle pathways (white roads) -->
+      <path d="M 0 100 Q 60 95 110 105 T 220 100 T 320 105"
+            stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path d="M 0 100 Q 60 95 110 105 T 220 100 T 320 105"
+            stroke="#E8E2D2" strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray="0.1 3" />
+
+      <path d="M 70 0 Q 75 50 65 100 Q 60 150 80 200"
+            stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M 240 0 Q 245 50 235 100 Q 230 150 250 200"
+            stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
+
+      <!-- Subtle zone hint blobs -->
+      <ellipse cx="70" cy="55" rx="48" ry="28" fill="#EBE3D0" opacity="0.55" />
+      <ellipse cx="240" cy="55" rx="44" ry="26" fill="#E0E8EE" opacity="0.6" />
+      <ellipse cx="70" cy="155" rx="42" ry="24" fill="#EAE0D8" opacity="0.55" />
+      <ellipse cx="245" cy="155" rx="46" ry="26" fill="#E0E8DC" opacity="0.6" />
+
+      <!-- Subtle zone labels -->
+      <text x="70" y="36" fontFamily="Fraunces" fontSize="7" fontWeight="700" textAnchor="middle" fill="#A0958A" letterSpacing="0.6">SAVANNA</text>
+      <text x="240" y="36" fontFamily="Fraunces" fontSize="7" fontWeight="700" textAnchor="middle" fill="#A0958A" letterSpacing="0.6">PENGUINS</text>
+      <text x="70" y="186" fontFamily="Fraunces" fontSize="7" fontWeight="700" textAnchor="middle" fill="#A0958A" letterSpacing="0.6">REPTILES</text>
+      <text x="245" y="186" fontFamily="Fraunces" fontSize="7" fontWeight="700" textAnchor="middle" fill="#A0958A" letterSpacing="0.6">AVIARY</text>
+
+      <!-- Photo pins (circular thumbnails) -->
+      ${pinPhotos.map((p, i) => html`
+        <${M.g}
+          key=${p.id}
+          className="map-pin-circle"
+          transform=${`translate(${p.mapX}, ${p.mapY})`}
+          initial=${{ opacity: 0, scale: 0 }}
+          animate=${{ opacity: 1, scale: 1 }}
+          transition=${{ delay: 0.2 + i * 0.1, type: 'spring', stiffness: 220, damping: 14 }}
+          filter="url(#pinSoft)"
+          onClick=${() => onPinClick && onPinClick(p)}
+        >
+          <circle r="17" fill="#fff" />
+          <image
+            href=${imgUrl(p.img)}
+            x="-14" y="-14" width="28" height="28"
+            clipPath=${`url(#clip-${p.id})`}
+            preserveAspectRatio="xMidYMid slice"
+          />
+          <circle r="14" fill="none" stroke="#fff" strokeWidth="2" />
+          <circle r="17" fill="none" stroke=${focusZone ? '#D93A2B' : '#1A1A1A'} strokeWidth="1.5" />
+        </${M.g}>
+      `)}
+    </svg>
+  `;
+}
+
+// ──────────────── Stack Card ────────────────
+function StackCard({ zone, photos, idx, onClick }) {
+  return html`
+    <${M.button}
+      className="stack-card"
+      initial=${{ opacity: 0, y: 24, scale: 0.9 }}
+      animate=${{ opacity: 1, y: 0, scale: 1 }}
+      transition=${{ delay: 0.08 * idx + 0.1, type: 'spring', stiffness: 180, damping: 18 }}
+      whileHover=${{ y: -4, transition: { type: 'spring', stiffness: 300 } }}
+      whileTap=${{ scale: 0.95 }}
+      onClick=${onClick}
+    >
+      ${photos[2] && html`
+        <div className="stack-layer back-2">
+          <div className="stack-img" style=${{ backgroundImage: `url(${imgUrl(photos[2].img)})` }}></div>
+        </div>
+      `}
+      ${photos[1] && html`
+        <div className="stack-layer back-1">
+          <div className="stack-img" style=${{ backgroundImage: `url(${imgUrl(photos[1].img)})` }}></div>
+        </div>
+      `}
+      <div className="stack-layer front">
+        <div className="stack-img" style=${{ backgroundImage: `url(${imgUrl(photos[0].img)})` }}></div>
+        <div className="stack-front-label">${photos[0].time}</div>
+      </div>
+      <div className="stack-meta">
+        ${zone}
+        <span className="count">${photos.length}</span>
+      </div>
+    </${M.button}>
+  `;
+}
+
+// ──────────────── Album Screen (stacks + map) ────────────────
+function AlbumScreen({ photos, onBack, onOpenStack, onCreateMontage }) {
+  const groups = photos.reduce((acc, p) => {
+    if (!acc[p.zone]) acc[p.zone] = [];
+    acc[p.zone].push(p);
+    return acc;
+  }, {});
+
+  return html`
+    <div className="clean">
+      <${StatusBar} tone="dark" />
+      <div className="clean-nav">
+        <div className="clean-nav-left">
+          <button className="clean-nav-icon" onClick=${onBack}><${Icon.Back} /></button>
+          <div className="clean-nav-text">
+            <div className="clean-nav-title">Today's Album</div>
+            <div className="clean-nav-sub">${photos.length} polaroids · ${Object.keys(groups).length} zones</div>
+          </div>
+        </div>
+        <button className="clean-nav-icon"><${Icon.More} /></button>
+      </div>
+
+      <div className="album-scroll">
+        <div className="section-head">
+          <span className="section-head-label">Stacks</span>
+          <span className="section-head-count">· tap a stack to explore</span>
+        </div>
+        <div className="stack-grid">
+          ${Object.entries(groups).map(([zone, items], idx) => html`
+            <${StackCard}
+              key=${zone}
+              zone=${zone}
+              photos=${items}
+              idx=${idx}
+              onClick=${() => onOpenStack(zone)}
+            />
+          `)}
+        </div>
+
+        <div className="section-head" style=${{marginTop: 8}}>
+          <span className="section-head-label">Where you went</span>
+          <span className="section-head-count">· tap a pin to open the stack</span>
+        </div>
+        <${M.div}
+          initial=${{ opacity: 0, y: 12 }}
+          animate=${{ opacity: 1, y: 0 }}
+          transition=${{ delay: 0.3, duration: 0.5 }}
+          className="clean-map-card"
+        >
+          <${CleanMap} photos=${photos} onPinClick=${(p) => onOpenStack(p.zone)} />
+          <div className="map-overlay-label">
+            <span className="dot"></span>
+            ${photos.length} photos · ${Object.keys(groups).length} zones
+          </div>
+        </${M.div}>
+      </div>
+
+      <div className="clean-dock">
+        <button className="btn btn-primary" style=${{width: '100%'}} onClick=${onCreateMontage}>Create montage</button>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── Stack Detail Screen ────────────────
+function StackDetailScreen({ zone, photos, onBack, onOpenPhoto }) {
+  const items = photos.filter(p => p.zone === zone);
+
+  return html`
+    <div className="clean">
+      <${StatusBar} tone="dark" />
+      <div className="clean-nav">
+        <div className="clean-nav-left">
+          <button className="clean-nav-icon" onClick=${onBack}><${Icon.Back} /></button>
+          <div className="clean-nav-text">
+            <div className="clean-nav-title">${zone}</div>
+            <div className="clean-nav-sub">${items.length} photo${items.length === 1 ? '' : 's'} in this zone</div>
+          </div>
+        </div>
+        <button className="clean-nav-icon"><${Icon.More} /></button>
+      </div>
+
+      <div className="album-scroll">
+        <${M.div}
+          initial=${{ opacity: 0, y: 12 }}
+          animate=${{ opacity: 1, y: 0 }}
+          transition=${{ delay: 0.05, duration: 0.4 }}
+          className="clean-map-card zoomed"
+        >
+          <${CleanMap} photos=${items} focusZone=${zone} />
+          <div className="map-overlay-label">
+            <span className="dot"></span>
+            ${zone} · ${items.length} pin${items.length === 1 ? '' : 's'}
+          </div>
+        </${M.div}>
+
+        <div className="section-head" style=${{marginTop: 18}}>
+          <span className="section-head-label">Photos</span>
+          <span className="section-head-count">· tap to view, save, or share</span>
+        </div>
+        <div className="stack-detail-zoneshot">
+          ${items.map((p, idx) => html`
+            <${M.button}
+              key=${p.id}
+              className="zone-photo-card"
+              initial=${{ opacity: 0, y: 12 }}
+              animate=${{ opacity: 1, y: 0 }}
+              transition=${{ delay: 0.05 * idx + 0.15, type: 'spring', stiffness: 220, damping: 18 }}
+              whileHover=${{ y: -3 }}
+              whileTap=${{ scale: 0.94 }}
+              onClick=${() => onOpenPhoto(p)}
+            >
+              <div className="zp-img" style=${{ backgroundImage: `url(${imgUrl(p.img)})` }}></div>
+              <div className="zp-cap">${p.time}</div>
+            </${M.button}>
+          `)}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── Photo Detail Screen ────────────────
+function PhotoDetailScreen({ photo, onBack }) {
+  const [frameOn, setFrameOn] = useState(true);
+  const [savedFlash, setSavedFlash] = useState(false);
+  if (!photo) return null;
+
+  const handleSave = () => {
+    setSavedFlash(true);
+    setTimeout(() => setSavedFlash(false), 1500);
+  };
+
+  return html`
+    <div className="photo-detail">
+      <div className="pd-nav">
+        <button className="pd-back" onClick=${onBack}><${Icon.Back} /></button>
+        <div className="pd-zone-pill">${photo.zone} · ${photo.time}</div>
+        <div style=${{width: 36}}></div>
+      </div>
+
+      <div className="pd-stage">
+        <${M.div}
+          initial=${{ opacity: 0, y: 16, scale: 0.92 }}
+          animate=${{ opacity: 1, y: 0, scale: 1 }}
+          transition=${{ type: 'spring', stiffness: 180, damping: 18 }}
+          className=${`pd-polaroid ${frameOn ? '' : 'no-frame'}`}
+          layout
+        >
+          <div className="pd-img" style=${{ backgroundImage: `url(${imgUrl(photo.img)})` }}></div>
+          <div className="pd-cap">${photo.zone.toUpperCase()} · ${photo.time}</div>
+        </${M.div}>
+
+        <${AnimatePresence}>
+          ${savedFlash && html`
+            <${M.div}
+              key="saved"
+              className="toast"
+              initial=${{ opacity: 0, y: -8, x: '-50%' }}
+              animate=${{ opacity: 1, y: 0, x: '-50%' }}
+              exit=${{ opacity: 0, y: -8, x: '-50%' }}
+            >
+              <span className="check">&#10003;</span>
+              Saved to Photos
+            </${M.div}>
+          `}
+        </${AnimatePresence}>
+      </div>
+
+      <div className="pd-controls">
+        <${M.div}
+          className="pd-frame-toggle"
+          whileTap=${{ scale: 0.98 }}
+          onClick=${() => setFrameOn(o => !o)}
+        >
+          <div className="pd-frame-toggle-label">
+            <div className="pd-frame-icon-box">◻</div>
+            <div className="pd-frame-text">
+              <div className="pd-frame-title">Frame</div>
+              <div className="pd-frame-sub">${frameOn ? 'Polaroid border' : 'Raw photo'}</div>
+            </div>
+          </div>
+          <div className=${`toggle-sw ${frameOn ? '' : 'off'}`}></div>
+        </${M.div}>
+
+        <div className="pd-actions">
+          <${M.button}
+            className="pd-action primary"
+            whileTap=${{ scale: 0.95 }}
+            whileHover=${{ y: -2 }}
+            onClick=${handleSave}
+          >
+            <${Icon.Save} />
+            Save
+          </${M.button}>
+          <${M.button}
+            className="pd-action"
+            whileTap=${{ scale: 0.95 }}
+            whileHover=${{ y: -2 }}
+          >
+            <${Icon.Share} />
+            Share
+          </${M.button}>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── Select Screen ────────────────
+function SelectScreen({ photos, selected, onToggle, onBack, onConfirm, onSelectAll }) {
+  const groups = photos.reduce((acc, p) => {
+    if (!acc[p.zone]) acc[p.zone] = [];
+    acc[p.zone].push(p);
+    return acc;
+  }, {});
+
+  return html`
+    <div className="clean">
+      <${StatusBar} tone="dark" />
+      <div className="clean-nav">
+        <div className="clean-nav-left">
+          <button className="clean-nav-icon" onClick=${onBack}><${Icon.X} /></button>
+          <div className="clean-nav-text">
+            <div className="clean-nav-title">Select photos</div>
+            <div className="clean-nav-sub">${selected.size} of ${photos.length} selected</div>
+          </div>
+        </div>
+        <button
+          className="clean-nav-icon"
+          style=${{
+            fontFamily: "'New Spirit', 'Fraunces', sans-serif",
+            fontSize: 12,
+            fontWeight: 800,
+            color: 'var(--forest)',
+            width: 'auto',
+            padding: '0 8px',
+            textTransform: 'uppercase',
+            letterSpacing: '0.06em'
+          }}
+          onClick=${onSelectAll}
+        >${selected.size === photos.length ? 'None' : 'All'}</button>
+      </div>
+
+      <div className="album-scroll">
+        ${Object.entries(groups).map(([zone, items]) => html`
+          <div key=${zone}>
+            <div className="section-head">
+              <span className="section-head-label">${zone}</span>
+              <span className="section-head-count">· tap to toggle</span>
+            </div>
+            <div className="photo-grid">
+              ${items.map(p => html`
+                <${M.button}
+                  key=${p.id}
+                  className=${`album-thumb ${selected.has(p.id) ? 'selected' : ''}`}
+                  whileTap=${{ scale: 0.9 }}
+                  animate=${{ scale: selected.has(p.id) ? 0.93 : 1 }}
+                  transition=${{ type: 'spring', stiffness: 300, damping: 20 }}
+                  onClick=${() => onToggle(p.id)}
+                >
+                  <div className="t-img" style=${{ backgroundImage: `url(${imgUrl(p.img)})` }}></div>
+                  <div className="album-check"><${Icon.Check} /></div>
+                </${M.button}>
+              `)}
+            </div>
+          </div>
+        `)}
+      </div>
+
+      <div className="clean-dock">
+        <${M.button}
+          className="btn btn-primary"
+          style=${{width: '100%'}}
+          animate=${{ opacity: selected.size === 0 ? 0.4 : 1 }}
+          whileTap=${{ scale: 0.98 }}
+          onClick=${onConfirm}
+          disabled=${selected.size === 0}
+        >Create montage · ${selected.size} photo${selected.size === 1 ? '' : 's'}</${M.button}>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── Ode Screen ────────────────
+function OdeScreen({ selectedPhotos, onSkip }) {
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    if (selectedPhotos.length === 0) return;
+    const t = setInterval(() => {
+      setIdx(i => (i + 1) % selectedPhotos.length);
+    }, 2400);
+    return () => clearInterval(t);
+  }, [selectedPhotos.length]);
+
+  if (selectedPhotos.length === 0) return null;
+  const p = selectedPhotos[idx];
+
+  return html`
+    <div className="ode">
+      <${StatusBar} tone="light" />
+
+      <${M.div}
+        className="ode-title-block"
+        initial=${{ opacity: 0, y: 12 }}
+        animate=${{ opacity: 1, y: 0 }}
+        transition=${{ delay: 0.2, duration: 0.7 }}
+      >
+        <div className="ode-kicker">Your day at</div>
+        <div className="ode-title">Lakeside <em>Zoo</em></div>
+        <div className="ode-meta">${selectedPhotos.length} polaroids · zone memories</div>
+      </${M.div}>
+
+      <div className="ode-stage">
+        <${AnimatePresence} mode="wait">
+          <${M.div}
+            key=${p.id}
+            className="ode-polaroid"
+            initial=${{ opacity: 0, scale: 0.88, rotate: -8, y: 16 }}
+            animate=${{ opacity: 1, scale: 1, rotate: -3, y: 0 }}
+            exit=${{ opacity: 0, scale: 0.92, rotate: 4, y: -10 }}
+            transition=${{ type: 'spring', stiffness: 100, damping: 16 }}
+          >
+            <div className="op-img" style=${{ backgroundImage: `url(${imgUrl(p.img)})` }}></div>
+            <div className="op-cap">${p.zone.toUpperCase()} · ${p.time}</div>
+          </${M.div}>
+        </${AnimatePresence}>
+      </div>
+
+      <div className="ode-controls">
+        <span>0:${String(idx * 4).padStart(2, '0')} / 0:${String(selectedPhotos.length * 4).padStart(2, '0')}</span>
+        <button className="ode-skip" onClick=${onSkip}>Skip <${Icon.Skip} /></button>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────── State info ────────────────
+const STATE_INFO = {
+  ready:       { step: 1, name: 'Photo Mode', hint: 'Tap the colored wheel for frames · tap the red shutter to capture' },
+  flash:       { step: 2, name: 'Capture', hint: 'Flash · live view freezes · haptic confirms' },
+  printing:    { step: 3, name: 'Printing', hint: 'Polaroid prints from the slot above' },
+  undeveloped: { step: 4, name: 'Tap to Develop', hint: 'Tap the blank polaroid to shake and reveal' },
+  shaking:     { step: 4, name: 'Shaking', hint: 'Image developing...' },
+  developed:   { step: 5, name: 'Save or Share', hint: 'Tap Save to keep it, or Share to send it' },
+  saving:      { step: 6, name: 'Saving to Album', hint: 'Polaroid arcs to the album stack' },
+  album:       { step: 7, name: 'Stacks & Map', hint: 'Tap a stack to explore that zone, or tap pins on the map' },
+  stack:       { step: 8, name: 'Zone Stack', hint: 'See where this zone sits on the map · tap any photo' },
+  photo:       { step: 9, name: 'Photo Detail', hint: 'Toggle the frame · save or share' },
+  select:      { step: 10, name: 'Select for Montage', hint: 'Tap to toggle photos for the montage' },
+  ode:         { step: 11, name: 'The Ode', hint: 'Cinematic closing ceremony · auto-plays at end of day' }
+};
+
+// ──────────────── App ────────────────
+function App() {
+  const [screen, setScreen] = useState('camera');
+  const [phase, setPhase] = useState('ready');
+  const [photos, setPhotos] = useState(PHOTOS);
+  const [albumCount, setAlbumCount] = useState(PHOTOS.length);
+  const [capturedImg, setCapturedImg] = useState(imgUrl('capture-' + Date.now()));
+  const [selected, setSelected] = useState(new Set());
+  const [selectedFrame, setSelectedFrame] = useState('classic');
+  const [framePickerOpen, setFramePickerOpen] = useState(false);
+  const [activeStack, setActiveStack] = useState(null);
+  const [activePhoto, setActivePhoto] = useState(null);
+  const phaseTimers = useRef([]);
+
+  const clearTimers = () => {
+    phaseTimers.current.forEach(t => clearTimeout(t));
+    phaseTimers.current = [];
+  };
+
+  const schedule = (fn, delay) => {
+    const t = setTimeout(fn, delay);
+    phaseTimers.current.push(t);
+  };
+
+  // ───────── Frame picker ─────────
+  const toggleFramePicker = useCallback(() => {
+    setFramePickerOpen(o => !o);
+  }, []);
+
+  const handleSelectFrame = useCallback((id) => {
+    setSelectedFrame(id);
+    setFramePickerOpen(false);
+  }, []);
+
+  // ───────── Capture flow ─────────
+  const handleShutter = useCallback(() => {
+    if (phase !== 'ready') return;
+    clearTimers();
+    setFramePickerOpen(false);
+    const newImg = imgUrl(`live-${Date.now()}`);
+    setCapturedImg(newImg);
+
+    setPhase('flash');
+    schedule(() => setPhase('printing'), 180);
+    schedule(() => setPhase('undeveloped'), 1100);
+    // auto-develop fallback
+    schedule(() => {
+      setPhase(prev => prev === 'undeveloped' ? 'developed' : prev);
+    }, 4500);
+  }, [phase]);
+
+  const handleTapPolaroid = useCallback(() => {
+    if (phase !== 'undeveloped') return;
+    clearTimers();
+    setPhase('shaking');
+    schedule(() => setPhase('developed'), 650);
+  }, [phase]);
+
+  const handleSave = useCallback(() => {
+    if (phase !== 'developed') return;
+    clearTimers();
+    setPhase('saving');
+    schedule(() => {
+      const newPhoto = {
+        id: 'new-' + Date.now(),
+        zone: 'Savanna',
+        time: '10:47',
+        img: 'sav1',
+        mapX: 90,
+        mapY: 65
+      };
+      setPhotos(prev => [...prev, newPhoto]);
+      setAlbumCount(c => c + 1);
+      setPhase('ready');
+    }, 1100);
+  }, [phase]);
+
+  const handleShare = useCallback(() => {
+    // Same as save for prototype
+    handleSave();
+  }, [handleSave]);
+
+  const openAlbum = () => setScreen('album');
+  const closeAlbum = () => setScreen('camera');
+
+  const openStack = (zone) => {
+    setActiveStack(zone);
+    setScreen('stack');
+  };
+  const closeStack = () => {
+    setActiveStack(null);
+    setScreen('album');
+  };
+
+  const openPhoto = (photo) => {
+    setActivePhoto(photo);
+    setScreen('photo');
+  };
+  const closePhoto = () => {
+    setActivePhoto(null);
+    setScreen('stack');
+  };
+
+  const openSelect = () => {
+    setSelected(new Set(photos.map(p => p.id)));
+    setScreen('select');
+  };
+  const toggleSelect = (id) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const selectAll = () => {
+    if (selected.size === photos.length) setSelected(new Set());
+    else setSelected(new Set(photos.map(p => p.id)));
+  };
+  const confirmMontage = () => setScreen('ode');
+  const skipOde = () => setScreen('camera');
+
+  const handleReset = () => {
+    clearTimers();
+    setScreen('camera');
+    setPhase('ready');
+    setPhotos(PHOTOS);
+    setAlbumCount(PHOTOS.length);
+    setSelected(new Set());
+    setSelectedFrame('classic');
+    setFramePickerOpen(false);
+    setActiveStack(null);
+    setActivePhoto(null);
+  };
+
+  // State info
+  const info = screen === 'camera' ? STATE_INFO[phase] : STATE_INFO[screen];
+
+  // Get full photo objects for ode
+  const odePhotos = photos.filter(p => selected.has(p.id));
+
+  return html`
+    <div className="stage">
+      <div className="top-controls">
+        <button className="ctrl-btn" onClick=${handleReset}>
+          <${Icon.Reset} /> Reset
+        </button>
+      </div>
+
+      <header className="stage-header">
+        <span className="pill">
+          <span className="dot"></span>
+          AntzVisitorApp · Framer Motion
+        </span>
+        <h1 className="stage-title">The Capture Ritual &mdash; <em>Zone Memories</em></h1>
+        <p className="stage-sub">
+          Tap the shutter. Tap the polaroid to develop. Save it to your album.
+          Browse your day on the map. Pick favorites for the montage.
+        </p>
+      </header>
+
+      <div className="phone-stage">
+        <div className="phone">
+          <div className="screen">
+            <div className="dynamic-island"></div>
+            <${AnimatePresence} mode="wait">
+              ${screen === 'camera' && html`
+                <${M.div}
+                  key="camera"
+                  initial=${{ opacity: 0 }}
+                  animate=${{ opacity: 1 }}
+                  exit=${{ opacity: 0 }}
+                  transition=${{ duration: 0.3 }}
+                  style=${{ position: 'absolute', inset: 0 }}
+                >
+                  <${CameraScreen}
+                    phase=${phase}
+                    capturedImg=${capturedImg}
+                    selectedFrame=${selectedFrame}
+                    framePickerOpen=${framePickerOpen}
+                    onShutter=${handleShutter}
+                    onTapPolaroid=${handleTapPolaroid}
+                    onSave=${handleSave}
+                    onShare=${handleShare}
+                    onOpenAlbum=${openAlbum}
+                    onToggleFramePicker=${toggleFramePicker}
+                    onSelectFrame=${handleSelectFrame}
+                    albumCount=${albumCount}
+                  />
+                </${M.div}>
+              `}
+              ${screen === 'album' && html`
+                <${M.div}
+                  key="album"
+                  initial=${{ opacity: 0, y: 20 }}
+                  animate=${{ opacity: 1, y: 0 }}
+                  exit=${{ opacity: 0, y: 20 }}
+                  transition=${{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+                  style=${{ position: 'absolute', inset: 0 }}
+                >
+                  <${AlbumScreen}
+                    photos=${photos}
+                    onBack=${closeAlbum}
+                    onOpenStack=${openStack}
+                    onCreateMontage=${openSelect}
+                  />
+                </${M.div}>
+              `}
+              ${screen === 'stack' && html`
+                <${M.div}
+                  key="stack"
+                  initial=${{ opacity: 0, x: 30 }}
+                  animate=${{ opacity: 1, x: 0 }}
+                  exit=${{ opacity: 0, x: 30 }}
+                  transition=${{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+                  style=${{ position: 'absolute', inset: 0 }}
+                >
+                  <${StackDetailScreen}
+                    zone=${activeStack}
+                    photos=${photos}
+                    onBack=${closeStack}
+                    onOpenPhoto=${openPhoto}
+                  />
+                </${M.div}>
+              `}
+              ${screen === 'photo' && html`
+                <${M.div}
+                  key="photo"
+                  initial=${{ opacity: 0, scale: 0.96 }}
+                  animate=${{ opacity: 1, scale: 1 }}
+                  exit=${{ opacity: 0, scale: 0.96 }}
+                  transition=${{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+                  style=${{ position: 'absolute', inset: 0 }}
+                >
+                  <${PhotoDetailScreen}
+                    photo=${activePhoto}
+                    onBack=${closePhoto}
+                  />
+                </${M.div}>
+              `}
+              ${screen === 'select' && html`
+                <${M.div}
+                  key="select"
+                  initial=${{ opacity: 0, y: 20 }}
+                  animate=${{ opacity: 1, y: 0 }}
+                  exit=${{ opacity: 0, y: 20 }}
+                  transition=${{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+                  style=${{ position: 'absolute', inset: 0 }}
+                >
+                  <${SelectScreen}
+                    photos=${photos}
+                    selected=${selected}
+                    onToggle=${toggleSelect}
+                    onBack=${() => setScreen('album')}
+                    onConfirm=${confirmMontage}
+                    onSelectAll=${selectAll}
+                  />
+                </${M.div}>
+              `}
+              ${screen === 'ode' && html`
+                <${M.div}
+                  key="ode"
+                  initial=${{ opacity: 0 }}
+                  animate=${{ opacity: 1 }}
+                  exit=${{ opacity: 0 }}
+                  transition=${{ duration: 0.5 }}
+                  style=${{ position: 'absolute', inset: 0 }}
+                >
+                  <${OdeScreen}
+                    selectedPhotos=${odePhotos}
+                    onSkip=${skipOde}
+                  />
+                </${M.div}>
+              `}
+            </${AnimatePresence}>
+          </div>
+        </div>
+      </div>
+
+      <div className="state-display">
+        <div className="state-step">Step ${info.step} of 11</div>
+        <div className="state-name">${info.name}</div>
+        <div className="state-hint">${info.hint}</div>
+      </div>
+    </div>
+
+    <div className="bottom-bar">
+      <span><strong>Filter wheel</strong> = frame picker</span>
+      <div className="bb-divider"></div>
+      <span><strong>Album</strong> = stacks by zone + map</span>
+      <div className="bb-divider"></div>
+      <span><strong>Tap a stack</strong> for zone gallery</span>
+      <div className="bb-divider"></div>
+      <span><strong>Tap a photo</strong> for save / share / frame</span>
+    </div>
+  `;
+}
+
+createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+
+</body>
+</html>
